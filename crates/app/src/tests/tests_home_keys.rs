@@ -551,7 +551,7 @@ fn up_in_a_drive_root_opens_home_on_that_drive(cx: &mut TestAppContext) {
     assert_eq!(stop(&ws, cx), "list0", "the page has the keyboard");
 
     // Back is the folder, and the Up button there works too.
-    key(cx, "alt-left");
+    key(cx, "alt-backspace");
     settle(cx, "the folder is back", |cx| {
         cx.debug_bounds("home-path-row").is_none()
     });

@@ -310,7 +310,7 @@ fn tree_expands_and_collapses_with_arrows(cx: &mut TestAppContext) {
         view.update(cx, |v, _| view_names(v)),
         ["alpha", "beta", "top.txt"]
     );
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
     assert_eq!(
         view.update(cx, |v, _| view_names(v)),
@@ -322,13 +322,13 @@ fn tree_expands_and_collapses_with_arrows(cx: &mut TestAppContext) {
             "top.txt".into(),
         ]
     );
-    // Right again: onto the first child; right on it expands it too.
-    cx.simulate_keystrokes("right");
+    // Ctrl+Right steps to the first child and then expands it.
+    cx.simulate_keystrokes("ctrl-right");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)),
         Some(sep(&["alpha", "inner"]))
     );
-    cx.simulate_keystrokes("right");
+    cx.simulate_keystrokes("ctrl-right");
     wait_until(cx, &view, "inner listed", |v| {
         view_names(v).contains(&sep(&["alpha", "inner", "deep.md"]))
     });
@@ -336,13 +336,13 @@ fn tree_expands_and_collapses_with_arrows(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("down");
     let path = view.update(cx, |v, _| Some(v.current_path()?.join(selected_name(v)?)));
     assert_eq!(path, Some(PathBuf::from(r"C:\t\alpha\inner\deep.md")));
-    // Left on a nested file goes to its folder; left there collapses it.
-    cx.simulate_keystrokes("left");
+    // Ctrl+Left goes to the parent and then collapses it.
+    cx.simulate_keystrokes("ctrl-left");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)),
         Some(sep(&["alpha", "inner"]))
     );
-    cx.simulate_keystrokes("left");
+    cx.simulate_keystrokes("ctrl-left");
     assert!(
         !view
             .update(cx, |v, _| view_names(v))
@@ -391,7 +391,7 @@ fn folders_in_expanded_folders_show_their_sizes(cx: &mut TestAppContext) {
     };
     wait_until(cx, &view, "alpha's size", known("alpha".into(), 4231));
 
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(
         cx,
         &view,
@@ -408,7 +408,7 @@ fn folders_in_expanded_folders_show_their_sizes(cx: &mut TestAppContext) {
     );
 
     // Onto alpha\inner and open it, then onto its first row (deeper) and open that.
-    cx.simulate_keystrokes("right right");
+    cx.simulate_keystrokes("ctrl-right ctrl-right");
     wait_until(cx, &view, "alpha\\inner listed", |v| {
         view_names(v).contains(&sep(&["alpha", "inner", "deeper"]))
     });
@@ -418,7 +418,7 @@ fn folders_in_expanded_folders_show_their_sizes(cx: &mut TestAppContext) {
         "deeper's size",
         known(sep(&["alpha", "inner", "deeper"]), 4200),
     );
-    cx.simulate_keystrokes("right right");
+    cx.simulate_keystrokes("ctrl-right ctrl-right");
     wait_until(
         cx,
         &view,
@@ -434,7 +434,7 @@ fn folders_in_expanded_folders_show_their_sizes(cx: &mut TestAppContext) {
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn files_in_an_expanded_folder_drop_into_it(cx: &mut TestAppContext) {
     let (view, cx) = setup_tree(cx, tree_fs(), Arc::default());
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
     // alpha, alpha\inner, alpha\a1.txt, beta, top.txt
     let mut drop = |ix| view.update(cx, |v, _| v.drop_dir_for_test(ix));
@@ -451,7 +451,7 @@ fn files_in_an_expanded_folder_drop_into_it(cx: &mut TestAppContext) {
 fn tree_follows_sort_and_watcher(cx: &mut TestAppContext) {
     let fs = tree_fs();
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::default());
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
     wait_watcher(&fs, Path::new(r"C:\t\alpha"));
 
@@ -535,10 +535,10 @@ fn tree_rows_rename_and_setting_off(cx: &mut TestAppContext) {
     apply_to_fake_fs(&fs, &shell);
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::clone(&shell));
     // beta: expand, step onto b1.txt, rename it.
-    cx.simulate_keystrokes("home down right");
+    cx.simulate_keystrokes("home down ctrl-right");
     wait_until(cx, &view, "beta listed", |v| view_names(v).len() == 4);
     wait_watcher(&fs, Path::new(r"C:\t\beta"));
-    cx.simulate_keystrokes("right f2");
+    cx.simulate_keystrokes("ctrl-right f2");
     let text = view.update(cx, |v, cx| {
         v.renaming
             .as_ref()
@@ -595,7 +595,7 @@ fn tree_folder_that_cannot_be_listed(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\t", vec![dir("locked"), file("x.txt", 1)]);
     let (view, cx) = setup_tree(cx, fs, Arc::default());
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "failure reported", |v| v.error.is_some());
     assert!(view.update(cx, |v, _| v.tree_expanded().is_empty()));
     assert_eq!(view.update(cx, |v, _| view_names(v)), ["locked", "x.txt"]);
@@ -610,11 +610,11 @@ fn tree_rows_feed_the_shelf_drags_and_redo(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::clone(&shell));
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
     wait_watcher(&fs, Path::new(r"C:\t\alpha"));
     // Onto alpha\inner, a nested folder.
-    cx.simulate_keystrokes("right");
+    cx.simulate_keystrokes("ctrl-right");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)),
         Some(sep(&["alpha", "inner"]))
@@ -773,7 +773,7 @@ fn tree_folder_menu_creates_inside_nested_folders(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     let (view, cx) = setup_tree(cx, fs, Arc::clone(&shell));
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
 
     // alpha\inner, collapsed: the group sits right under Open, as at the top of VS Code's menu,
@@ -848,9 +848,9 @@ fn tree_folder_menu_creates_inside_nested_folders(cx: &mut TestAppContext) {
 fn tree_copy_relative_path(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup_tree(cx, tree_fs(), Arc::clone(&shell));
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
-    cx.simulate_keystrokes("right right");
+    cx.simulate_keystrokes("ctrl-right ctrl-right");
     wait_until(cx, &view, "inner listed", |v| {
         view_names(v).contains(&sep(&["alpha", "inner", "deep.md"]))
     });

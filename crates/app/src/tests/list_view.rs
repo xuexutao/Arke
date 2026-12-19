@@ -185,9 +185,9 @@ fn the_arrows_move_down_the_columns_and_across_them(cx: &mut TestAppContext) {
         heard.starts_with(&format!("f{:05}", 1 + rows)),
         "the screen reader is on it: {heard:?}"
     );
-    cx.simulate_keystrokes("left");
+    cx.simulate_keystrokes("ctrl-left");
     assert_eq!(cursor(&view, cx), Some(1));
-    cx.simulate_keystrokes("left");
+    cx.simulate_keystrokes("ctrl-left");
     assert_eq!(
         cursor(&view, cx),
         Some(1),
@@ -409,7 +409,7 @@ fn the_list_view_is_remembered_and_can_be_the_default(cx: &mut TestAppContext) {
     });
     wait_until(cx, &view, "load b", loaded(r"C:\b"));
     assert_eq!(mode(cx), ViewMode::Details, "B has no view of its own");
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back to a", loaded(r"C:\a"));
     assert_eq!(mode(cx), ViewMode::List);
 

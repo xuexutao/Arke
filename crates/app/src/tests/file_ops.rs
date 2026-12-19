@@ -110,7 +110,7 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     });
 
     // Cut: sources drawn translucent; clipboard cleared after paste.
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back to a", loaded(r"C:\a"));
     cx.simulate_keystrokes("end ctrl-x");
     wait_shell("cut", || shell.clipboard().is_some_and(|c| c.cut));

@@ -623,7 +623,7 @@ fn pane_state(
 
 /// The keys of the pane's commands: where to type, back and forward, refresh, the views, hidden
 /// items, rename, delete, cut, copy, paste, undo and redo, new folder, the other side.
-const PANE_KEYS: &str = "ctrl-l alt-d ctrl-f ctrl-shift-f ctrl-k f5 alt-left alt-right alt-up \
+const PANE_KEYS: &str = "ctrl-l alt-d ctrl-f ctrl-shift-f ctrl-k f5 alt-backspace alt-right alt-up \
     ctrl-h ctrl-shift-6 ctrl-shift-2 ctrl-shift-5 ctrl-shift-9 delete ctrl-x ctrl-c ctrl-v ctrl-z \
     ctrl-y ctrl-shift-n ctrl-shift-c ctrl-shift-a alt-c alt-m";
 

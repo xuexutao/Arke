@@ -3,12 +3,12 @@
 //! F6 (Shift+F6 back) moves the keyboard from the file list to the sidebar, the path bar, the
 //! pane row's buttons (`explorer/toolbar.rs`), the search box and back to the list, as in File
 //! Explorer. In the sidebar the arrow keys move a cursor over its rows (favorites, the Recycle
-//! Bin, section headings, the folder tree): Right expands or steps into a folder, Left collapses
-//! it or goes up to its parent, Enter or Space opens it (the keyboard then goes to the list, as
+//! Bin, section headings, the folder tree): Ctrl+Right expands a folder, Left collapses
+//! it or goes up to its parent, Right, Enter or Space opens it (the keyboard then goes to the list, as
 //! after a click) and Escape goes back to the list. The row under the cursor is reported to
 //! screen readers as the focused item.
 //!
-//! The sidebar takes the keyboard only through F6: it tracks its focus handle only while that
+//! The sidebar tracks its focus handle only while that
 //! handle is focused, so a click in the sidebar leaves the keyboard where it was (in the list), as
 //! before.
 //!
@@ -38,6 +38,8 @@ actions!(
         /// F6: the keyboard goes to the next part of the window (list, sidebar, path bar, the pane
         /// row's buttons, search).
         FocusNextRegion,
+        /// Alt+Left: focus the sidebar directly from the file list or a navigation page.
+        FocusSidebar,
         /// Shift+F6: the previous part.
         FocusPrevRegion,
         /// Tab: the keyboard goes to the next stop (see [`Stop`]).
@@ -48,10 +50,12 @@ actions!(
         SidebarDown,
         SidebarFirst,
         SidebarLast,
-        /// Right: expand, or into the expanded folder.
+        /// Ctrl+Right: expand, or into the expanded folder.
         SidebarIn,
         /// Left: collapse, or up to the parent.
         SidebarOut,
+        /// Right: open and select the first item in the destination folder.
+        SidebarEnterFolder,
         /// Enter or Space: open the row.
         SidebarOpen,
         /// Escape: back to the list.
@@ -71,7 +75,11 @@ pub(crate) fn bind_keys(cx: &mut gpui::App) {
         gpui::KeyBinding::new("down", SidebarDown, sidebar),
         gpui::KeyBinding::new("home", SidebarFirst, sidebar),
         gpui::KeyBinding::new("end", SidebarLast, sidebar),
-        gpui::KeyBinding::new("right", SidebarIn, sidebar),
+        gpui::KeyBinding::new("ctrl-right", SidebarIn, sidebar),
+        gpui::KeyBinding::new("right", SidebarEnterFolder, sidebar),
+        gpui::KeyBinding::new("alt-left", FocusSidebar, Some("FileList")),
+        gpui::KeyBinding::new("alt-left", FocusSidebar, Some("HomePage")),
+        gpui::KeyBinding::new("alt-left", FocusSidebar, Some("RecycleBin")),
         gpui::KeyBinding::new("left", SidebarOut, sidebar),
         gpui::KeyBinding::new("enter", SidebarOpen, sidebar),
         gpui::KeyBinding::new("space", SidebarOpen, sidebar),
@@ -294,6 +302,21 @@ impl Workspace {
             Some(crate::explorer::TypingIn::Search) => Region::Search,
             None => Region::List,
         }
+    }
+
+    pub(super) fn focus_sidebar(
+        &mut self,
+        _: &FocusSidebar,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if theme::sidebar_gone() {
+            return;
+        }
+        if theme::sidebar_collapsed() {
+            self.collapse_sidebar(false, false, window, cx);
+        }
+        self.focus_region(Region::Sidebar, window, cx);
     }
 
     pub(super) fn focus_next_region(
@@ -696,6 +719,19 @@ impl Workspace {
             |rows, at| (0..at?).rev().find(|&ix| rows[ix].1.depth < row.depth),
             cx,
         );
+    }
+
+    pub(super) fn sidebar_enter_folder(
+        &mut self,
+        _: &SidebarEnterFolder,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.sidebar_open(&SidebarOpen, window, cx);
+        if !self.sidebar.read(cx).focus.contains_focused(window, cx) {
+            self.active_view()
+                .update(cx, |view, _| view.select_first_on_arrival());
+        }
     }
 
     pub(super) fn sidebar_open(

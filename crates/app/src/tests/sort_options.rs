@@ -314,7 +314,7 @@ fn the_sort_flyout_groups_by_another_column(cx: &mut TestAppContext) {
     assert!(!view.update(cx, |v, _| v.group_choice().on));
     assert!(view.update(cx, |v, _| v.groups().is_none()));
     // Back: grouped by type again.
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back", loaded(r"C:\g"));
     wait_until(cx, &view, "grouped by type again", |v| {
         names(v) == ["zeta", "a.jpg", "b.txt", "c.txt"]
@@ -583,7 +583,7 @@ fn a_folder_with_its_own_grouping_keeps_it(cx: &mut TestAppContext) {
         },
         "another folder follows the default"
     );
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back", loaded(r"C:\g"));
     assert!(!view.update(cx, |v, _| v.group_choice().on));
 }

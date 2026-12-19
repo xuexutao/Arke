@@ -41,7 +41,10 @@ Moving and selecting:
 | Keys | Action |
 | --- | --- |
 | Up, Down | Previous or next item |
-| Left, Right | In icon views: one item sideways. In details view with "Expand folders in the list" on: collapse or expand a folder |
+| Left | Go to the parent folder |
+| Right | Open a single selected folder and select the first visible item in it. Otherwise move sideways in views with adjacent items |
+| Alt+Left | Focus the sidebar, expanding it if collapsed. Also works on Home and in the Recycle Bin |
+| Ctrl+Left, Ctrl+Right | Collapse or expand a folder in the Details tree |
 | Page Up, Page Down | Move a page up or down |
 | Home, End | First or last item |
 | Shift+Up, Down, Page Up, Page Down, Home, End | Extend the selection |
@@ -56,12 +59,13 @@ Opening and navigating:
 
 | Keys | Action |
 | --- | --- |
-| Enter | Open the item (a folder opens in the same tab) |
+| Enter | Rename the selection after 300 ms. F2 starts immediately. Search results and Quick Look keep their normal Enter action |
+| Enter twice within 300 ms | Open the selection, including folders |
 | Ctrl+Enter | Open the folder, or the archive Arke opens as one, in a new tab (several selected: each in its own, up to 8) |
 | Shift+Enter | Open file location (from search results, go to the folder that holds the item) |
 | Alt+Enter | Properties |
 | Backspace or Alt+Up | Go up to the parent folder |
-| Alt+Left, Alt+Right · Browser Back, Browser Forward | Back, forward (the keys of a keyboard or gesture software) |
+| Alt+Backspace, Alt+Right · Browser Back, Browser Forward | Back, forward (the keys of a keyboard or gesture software) |
 | F5 or Ctrl+R | Refresh |
 | Space | Quick look (preview) of the selected item; press it again or Esc to close |
 | K | In Quick Look on a video: play or pause |
@@ -122,12 +126,12 @@ keyboard starts on Continue:
 | Ctrl+Shift+9 | Photos: the photo wall |
 | Ctrl+= , Ctrl+- , Ctrl+0 | Zoom the list in, out, reset |
 
-On the photo wall, Up and Down move within a column of pictures, Left and Right to the previous
+On the photo wall, Up and Down move within a column of pictures, Ctrl+Left and Ctrl+Right to the previous
 and next item in the folder's order, Page Up and Page Down a screen within the column, and
 Ctrl+mouse wheel changes the pictures' size.
 
-In the List view, Up and Down move to the previous and next item (on into the next column), Left
-and Right to the item beside in the column before or after, and Page Up and Page Down a screen of
+In the List view, Up and Down move to the previous and next item (on into the next column), Ctrl+Left
+and Ctrl+Right to the item beside in the column before or after, and Page Up and Page Down a screen of
 columns. The mouse wheel scrolls the columns sideways.
 
 In the columns view, Left goes up and Right into the selected folder, and any key that moves the
@@ -145,9 +149,9 @@ screen reader announces the row under it.
 | --- | --- |
 | Up, Down | Previous or next row (favorites, Recycle Bin, section headings, folder tree) |
 | Home, End | First or last row |
-| Right | Expand a folder, or step into it when it is already expanded |
+| Ctrl+Right | Expand a folder, or step into it when it is already expanded |
 | Left | Collapse a folder, or go up to its parent |
-| Enter or Space | Open the row; the keyboard then goes to the file list |
+| Right, Enter or Space | Open the row and focus the file list. Right also selects the first visible item in the folder |
 | Shift+F10 or the Menu key | The row's menu, the one its right click opens |
 | Shift+Alt+Up, Down, Left, Right | Move the favorite under the cursor one place, among the tiles or in the list, as dragging it does |
 | Shift+Alt+Home, End | Move the favorite under the cursor to the first or last place |

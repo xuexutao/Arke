@@ -172,7 +172,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     for page in ["HomePage", "SettingsPage", "RecycleBin", "WhatsNewPage"] {
         let page = Some(page);
         cx.bind_keys([
-            KeyBinding::new("alt-left", crate::explorer::GoBack, page),
+            KeyBinding::new("alt-backspace", crate::explorer::GoBack, page),
             KeyBinding::new("alt-right", crate::explorer::GoForward, page),
             KeyBinding::new("alt-up", crate::explorer::GoUp, page),
             KeyBinding::new("ctrl-l", crate::explorer::FocusPathBar, page),

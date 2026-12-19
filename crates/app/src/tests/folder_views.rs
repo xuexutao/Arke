@@ -74,7 +74,7 @@ fn view_and_sort_are_remembered_per_folder(cx: &mut TestAppContext) {
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, true));
     assert_eq!(remembered(cx, r"C:\b"), None, "leaving A records nothing");
 
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back to a", loaded(r"C:\a"));
     assert_eq!(view_mode(&view, cx), ViewMode::Icons);
     assert_eq!(sort_of(&view, cx), (SortColumn::Size, false));

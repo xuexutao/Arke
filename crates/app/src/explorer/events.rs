@@ -321,6 +321,16 @@ impl Explorer {
                 if complete {
                     // Mostly pictures and videos: Icons (#916), from this listing.
                     self.folder_view_on_listed(cx);
+                    if self.first_on_arrival == Some(generation) {
+                        self.first_on_arrival = None;
+                        if !self.search.mode
+                            && self.cursor.is_none()
+                            && self.selection.is_empty()
+                            && let Some(ix) = self.skip_collapsed(0, true)
+                        {
+                            self.select_index(ix, cx);
+                        }
+                    }
                 }
             }
             IoEvent::ListFailed {

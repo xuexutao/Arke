@@ -3,6 +3,38 @@
 use super::*;
 
 #[gpui::test]
+#[cfg_attr(not(windows), ignore = "Windows drive letters")]
+fn enter_renames_but_two_presses_open_once(cx: &mut TestAppContext) {
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = click_rename_setup(cx, Arc::clone(&shell));
+    let advance = |cx: &mut VisualTestContext, ms| {
+        cx.run_until_parked();
+        cx.executor().advance_clock(Duration::from_millis(ms));
+        cx.run_until_parked();
+    };
+    cx.simulate_keystrokes("home enter");
+    advance(cx, 150);
+    assert_eq!(renaming(&view, cx), None);
+    advance(cx, 200);
+    assert_eq!(renaming(&view, cx).as_deref(), Some("a.txt"));
+    cx.simulate_keystrokes("escape");
+    cx.simulate_keystrokes("home enter down");
+    advance(cx, 350);
+    assert_eq!(renaming(&view, cx), None);
+    assert!(shell.opened.lock().is_empty());
+    cx.simulate_keystrokes("home enter");
+    advance(cx, 120);
+    cx.simulate_keystrokes("enter");
+    wait_shell_in(cx, "double Enter opens", || !shell.opened.lock().is_empty());
+    advance(cx, 350);
+    assert_eq!(renaming(&view, cx), None);
+    assert_eq!(
+        shell.opened.lock().as_slice(),
+        [PathBuf::from(r"C:\r\a.txt")]
+    );
+}
+
+#[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn inline_rename_validates_names(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -537,7 +569,7 @@ fn a_name_past_the_limit_is_cut_to_fit_and_long_paths_stay_whole(cx: &mut TestAp
     );
 
     let doc = PathBuf::from(&deep).join("abcdefg.docx");
-    cx.simulate_keystrokes("end enter");
+    cx.simulate_keystrokes("end enter enter");
     wait_shell_in(cx, "opened by its whole path", || {
         shell.opened.lock().contains(&doc)
     });

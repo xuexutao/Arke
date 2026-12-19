@@ -126,7 +126,7 @@ fn menu_open_hands_all_selected_files_over_at_once(cx: &mut TestAppContext) {
     assert_eq!(*shell.opened_batches.lock(), [the_one_call()]);
 }
 
-/// Enter on three selected files does the same.
+/// Double Enter on three selected files does the same.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn enter_opens_all_selected_files_at_once(cx: &mut TestAppContext) {
@@ -135,7 +135,7 @@ fn enter_opens_all_selected_files_at_once(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\v"));
     select_three(&view, cx);
 
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter enter");
     wait_shell_in(cx, "opened", || !shell.opened_batches.lock().is_empty());
     assert_eq!(*shell.opened_batches.lock(), [the_one_call()]);
 }
@@ -147,7 +147,7 @@ fn one_file_still_opens_on_its_own(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\v");
     wait_until(cx, &view, "load", loaded(r"C:\v"));
 
-    cx.simulate_keystrokes("down enter");
+    cx.simulate_keystrokes("down enter enter");
     wait_shell_in(cx, "opened", || !shell.opened.lock().is_empty());
     assert_eq!(shell.opened.lock().len(), 1);
     assert!(shell.opened_batches.lock().is_empty());

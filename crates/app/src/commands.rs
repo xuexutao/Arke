@@ -233,7 +233,7 @@ pub(crate) static COMMANDS: &[Command] = &[
     command!(
         "go_back",
         EXPLORER_PAGES,
-        ["alt-left"],
+        ["alt-backspace"],
         also["back"],
         crate::explorer::GoBack
     ),

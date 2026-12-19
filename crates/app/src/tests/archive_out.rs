@@ -293,7 +293,7 @@ fn files_open_as_copies(cx: &mut TestAppContext) {
             let names = names.iter().map(|name| Arc::<str>::from(*name));
             v.selection.select_names(names);
         });
-        cx.simulate_keystrokes("enter");
+        cx.simulate_keystrokes("enter enter");
     };
     click_drawn(cx, "name:note.txt");
     open(cx, &["note.txt"]);
@@ -335,7 +335,7 @@ fn an_archive_in_an_archive_opens_as_a_folder(cx: &mut TestAppContext) {
 
     let (_ws, view, cx) = world.window(cx, &world.root("box.zip"));
     click_drawn(cx, "name:inner.zip");
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter enter");
     wait_until(cx, &view, "into it", loaded(&text(&inner)));
     let out = world.folder("out");
     let sources = ["docs", "note.txt"].map(|name| inner.join(name)).to_vec();
@@ -455,7 +455,7 @@ fn a_password_is_asked_for_when_something_is_taken_out(cx: &mut TestAppContext) 
     });
 
     // Opening it does too, and with the right one the preview goes on as well.
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter enter");
     wait_asks(&ws, cx, true);
     assert!(world.opened().is_empty());
     answer(cx, "secret");
@@ -464,7 +464,7 @@ fn a_password_is_asked_for_when_something_is_taken_out(cx: &mut TestAppContext) 
         let shown = v.preview.read(cx).shown();
         shown.is_some_and(|preview| matches!(preview.body, PreviewBody::Text { .. }))
     });
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter enter");
     wait_shell_in(cx, "nothing is asked again", || world.opened().len() == 2);
     wait_asks(&ws, cx, false);
 }

@@ -525,9 +525,9 @@ fn a_dot_name_is_dimmed_while_it_counts_as_hidden(cx: &mut TestAppContext) {
         s.details_tree = true;
     });
     wait_until(cx, &view, "the three", |v| view_names(v).len() == 3);
-    cx.simulate_keystrokes("home right");
+    cx.simulate_keystrokes("home ctrl-right");
     wait_until(cx, &view, ".config expanded", |v| view_names(v).len() == 4);
-    cx.simulate_keystrokes("down down right");
+    cx.simulate_keystrokes("down down ctrl-right");
     wait_until(cx, &view, "sub expanded", |v| view_names(v).len() == 5);
     assert_eq!(with_mark(frame(cx), "dimmed"), [".config", ".env"]);
 

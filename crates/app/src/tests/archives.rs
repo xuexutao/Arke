@@ -505,7 +505,7 @@ fn folders_open_and_lead_back_out(cx: &mut TestAppContext) {
             ["photos", "a.txt", "b.jpg"]
         );
         click_drawn(cx, "name:photos");
-        cx.simulate_keystrokes("enter");
+        cx.simulate_keystrokes("enter enter");
         wait_until(cx, &view, "the folder opens", loaded(&photos));
         assert_eq!(view.update(cx, |v, _| view_names(v)), ["c.txt"]);
 
@@ -517,7 +517,7 @@ fn folders_open_and_lead_back_out(cx: &mut TestAppContext) {
         wait_until(cx, &view, "up out of the archive", |v| {
             loaded(r"C:\t")(v) && selected_names(v) == [name]
         });
-        cx.simulate_keystrokes("alt-left");
+        cx.simulate_keystrokes("alt-backspace");
         wait_until(cx, &view, "back into it", loaded(root));
     }
     world.assert_kept_in(cx);
@@ -548,9 +548,9 @@ fn an_archive_opens_as_its_type_does(cx: &mut TestAppContext) {
     let opened = || world.shell.opened.lock().clone();
 
     click_drawn(cx, "name:pack.zip");
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter enter");
     wait_until(cx, &view, "into the zip", loaded(ROOTS[0]));
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back out of it", loaded(r"C:\t"));
     right_click(&view, cx, Some(2));
     run_command(&view, cx, MenuCommand::Open);
@@ -562,13 +562,13 @@ fn an_archive_opens_as_its_type_does(cx: &mut TestAppContext) {
     assert_eq!(opened(), Vec::<PathBuf>::new());
 
     // Back is the folder before it: its own path was no step of its own.
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "one step back", loaded(r"C:\t\docs"));
 
     let other = PathBuf::from(r"C:\t\pack.7z");
     go(&view, cx, r"C:\t");
     click_drawn(cx, "name:pack.7z");
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("enter enter");
     wait_shell_in(cx, "its program has it", || opened() == [other.clone()]);
     view.update(cx, |v, _| assert!(loaded(r"C:\t")(v)));
     go(&view, cx, r"C:\t\docs");
@@ -692,7 +692,7 @@ fn a_path_through_an_archive_leads_into_it(cx: &mut TestAppContext) {
         let photos = format!("{root}/photos");
         type_path(cx, &shown(&photos));
         wait_until(cx, &view, "into it", loaded(&photos));
-        cx.simulate_keystrokes("alt-left");
+        cx.simulate_keystrokes("alt-backspace");
         wait_until(cx, &view, "back", loaded(r"C:\t\docs"));
     }
     world.assert_kept_in(cx);

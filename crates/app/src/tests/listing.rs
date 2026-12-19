@@ -2,6 +2,26 @@
 
 use super::*;
 
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "Windows drive letters")]
+fn right_repeatedly_enters_the_first_item(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\root", vec![dir("one")]);
+    fs.insert_dir(r"C:\root\one", vec![dir("two"), file("z.txt", 1)]);
+    fs.insert_dir(r"C:\root\one\two", vec![file("b.txt", 1), file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\root");
+    wait_until(cx, &view, "root", loaded(r"C:\root"));
+    cx.simulate_keystrokes("home right");
+    wait_until(cx, &view, "first level", loaded(r"C:\root\one"));
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["two"]);
+    cx.simulate_keystrokes("right");
+    wait_until(cx, &view, "second level", loaded(r"C:\root\one\two"));
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["a.txt"]);
+    cx.simulate_keystrokes("left");
+    wait_until(cx, &view, "parent", loaded(r"C:\root\one"));
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["two"]);
+}
+
 /// A permanently hung network share never blocks the UI: you can navigate elsewhere right away,
 /// and the stale request returning later doesn't overwrite the current view.
 #[gpui::test]
@@ -103,7 +123,7 @@ fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
         Some("bravo.txt")
     );
 
-    cx.simulate_keystrokes("home enter");
+    cx.simulate_keystrokes("home enter enter");
     wait_until(cx, &view, "enter docs", loaded(r"C:\root\docs"));
 
     // Backspace goes up and selects the folder we came from.
@@ -114,7 +134,7 @@ fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
         Some("docs")
     );
 
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &view, "back to docs", loaded(r"C:\root\docs"));
     cx.simulate_keystrokes("alt-right");
     wait_until(cx, &view, "forward to root", loaded(r"C:\root"));
@@ -503,7 +523,7 @@ fn opening_files_and_loading_places_run_off_ui_thread(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\home"));
     wait_until(cx, &view, "sidebar", |v| !v.places.is_empty());
 
-    cx.simulate_keystrokes("down enter");
+    cx.simulate_keystrokes("down enter enter");
     let deadline = Instant::now() + Duration::from_secs(20);
     while shell.opened.lock().is_empty() {
         assert!(Instant::now() < deadline, "file was not opened");
@@ -530,7 +550,7 @@ fn opened_files_carry_the_view_sort(cx: &mut TestAppContext) {
         v.model.as_ref().is_some_and(|m| m.sorted_by == spec)
     });
 
-    cx.simulate_keystrokes("down enter");
+    cx.simulate_keystrokes("down enter enter");
     wait_shell("file opened", || !shell.opened.lock().is_empty());
     assert_eq!(
         shell.opened.lock().as_slice(),

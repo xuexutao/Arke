@@ -254,6 +254,8 @@ impl Explorer {
             self.close_quick_look(cx);
         }
         self.probe_disc(&path, cx);
+        self.press.enter_wait = None;
+        self.first_on_arrival = None;
         self.pending = Some(PendingNav {
             generation,
             path,

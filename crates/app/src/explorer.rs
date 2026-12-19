@@ -319,8 +319,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("alt-enter", ShowProperties, list),
         KeyBinding::new("shift-enter", OpenLocation, list),
         KeyBinding::new("backspace", GoUp, list),
-        // Grid view: move one cell left or right (no-op in details view).
-        // Details view with the folder tree on: expand/collapse.
+        // Navigate folders with the arrows. Ctrl+arrows still walk the Details tree.
         KeyBinding::new("left", MoveLeft, list),
         KeyBinding::new("right", MoveRight, list),
         // Dual pane: Alt+C copies and Alt+M moves to the other side (as in OneCommander). Tab and
@@ -342,7 +341,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         // Down in the filter box moves focus to the list.
         KeyBinding::new("down", SelectNext, filter),
         KeyBinding::new("alt-up", GoUp, root),
-        KeyBinding::new("alt-left", GoBack, root),
+        KeyBinding::new("alt-backspace", GoBack, root),
         KeyBinding::new("alt-right", GoForward, root),
         // The Browser Back / Forward keys, and what gesture software sends for them (#472).
         KeyBinding::new("back", GoBack, root),
@@ -1098,6 +1097,8 @@ pub(crate) struct Explorer {
     /// The item a navigation selected (the folder we came from) while folder sizes may still
     /// re-sort the list under it: each re-sort scrolls it back into view (#161).
     arrival_focus: Option<Arc<str>>,
+    /// Only the listing requested by Right may select the first visible item.
+    first_on_arrival: Option<Gen>,
     scroll: UniformListScrollHandle,
     list_focus: FocusHandle,
     /// The path bar: its text box, folder menus and autocomplete (`path_bar.rs` keeps it).
@@ -1366,6 +1367,7 @@ struct Press {
     /// renames once the double-click time has passed, like Explorer.
     rename: Option<Arc<str>>,
     rename_wait: Option<Task<()>>,
+    enter_wait: Option<(PathBuf, u64, Task<()>)>,
     /// Single-click mode, point to select: the item the pointer rests on (row, name) and the
     /// timer that selects it when the system hover time has passed (#46).
     hover_pick: Option<(usize, Arc<str>, Task<()>)>,
@@ -1467,6 +1469,7 @@ impl Explorer {
             // never found still open (and taking over clicks) on return.
             cx.observe_window_activation(window, |this, window, cx| {
                 if !window.is_window_active() {
+                    this.press.enter_wait = None;
                     this.close_quick_look(cx);
                 }
             }),
@@ -1484,6 +1487,7 @@ impl Explorer {
         window.focus(&list_focus, cx);
         // A composition in the list ends with its keyboard (a click elsewhere).
         subscriptions.push(cx.on_blur(&list_focus, window, |this, _window, cx| {
+            this.press.enter_wait = None;
             if this.list_ime.clear() {
                 cx.notify();
             }
@@ -1529,6 +1533,7 @@ impl Explorer {
             cursor: None,
             scroll_to_cursor: None,
             arrival_focus: None,
+            first_on_arrival: None,
             scroll: UniformListScrollHandle::new(),
             list_focus,
             path_bar: path_bar::PathBar::new(path_input),

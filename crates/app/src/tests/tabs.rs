@@ -1645,9 +1645,9 @@ fn history_menu_jumps_to_and_over_pages(cx: &mut TestAppContext) {
     );
 }
 
-/// Alt+Left or Alt+Right, as typed.
+/// Alt+Backspace or Alt+Right, as typed.
 fn key_step(cx: &mut VisualTestContext, back: bool) {
-    cx.simulate_keystrokes(if back { "alt-left" } else { "alt-right" });
+    cx.simulate_keystrokes(if back { "alt-backspace" } else { "alt-right" });
     cx.run_until_parked();
 }
 
@@ -1662,7 +1662,7 @@ fn click_nav_button(cx: &mut VisualTestContext, back: bool) {
     cx.run_until_parked();
 }
 
-/// #490, with the keyboard: Alt+Left and Alt+Right go through Home both ways, also once the page
+/// #490, with the keyboard: Alt+Backspace and Alt+Right go through Home both ways, also once the page
 /// gave way to the folder under it (the list has the keys again).
 #[gpui::test]
 fn alt_left_and_right_step_through_home(cx: &mut TestAppContext) {
@@ -1924,17 +1924,17 @@ fn back_crosses_tabs_in_the_order_you_went_and_forward_retraces_it(cx: &mut Test
         cx.run_until_parked();
     };
 
-    step(cx, "alt-left");
+    step(cx, "alt-backspace");
     wait_until(cx, &b, "B back to c", loaded(r"C:\c"));
     assert_eq!(active(&ws, cx), 1, "still in tab B");
     // B is at its first folder: back returns to tab A as it was left.
-    step(cx, "alt-left");
+    step(cx, "alt-backspace");
     assert_eq!(active(&ws, cx), 0);
     assert_eq!(
         a.update(cx, |e, _| e.current_path().map(Path::to_path_buf)),
         Some(p(r"C:\b"))
     );
-    step(cx, "alt-left");
+    step(cx, "alt-backspace");
     wait_until(cx, &a, "A back to a", loaded(r"C:\a"));
 
     step(cx, "alt-right");
@@ -1954,9 +1954,9 @@ fn within_the_current_tab_back_stays_in_the_tab(cx: &mut TestAppContext) {
         });
     });
     let (_, b) = two_tabs_with_history(&ws, cx);
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &b, "B back to c", loaded(r"C:\c"));
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     cx.run_until_parked();
     assert_eq!(active(&ws, cx), 1, "nothing left in this tab: stays");
     assert_eq!(
@@ -2945,8 +2945,8 @@ fn a_pinned_tab_opens_other_folders_in_a_new_tab(cx: &mut TestAppContext) {
     ws.update(cx, |ws, cx| ws.toggle_pin(0, cx));
     cx.run_until_parked();
 
-    // Enter on a subfolder: it opens in a new tab beside the pinned one, which stays.
-    cx.simulate_keystrokes("down enter");
+    // Double Enter on a subfolder: it opens in a new tab beside the pinned one, which stays.
+    cx.simulate_keystrokes("down enter enter");
     cx.run_until_parked();
     let sub = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &sub, "sub", loaded(r"C:\p\sub"));
@@ -2957,7 +2957,7 @@ fn a_pinned_tab_opens_other_folders_in_a_new_tab(cx: &mut TestAppContext) {
     });
 
     // Back from there returns to the pinned tab; its own history stays put (no tab per step).
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     cx.run_until_parked();
     assert_eq!(active(&ws, cx), 0);
     assert!(
@@ -2969,7 +2969,7 @@ fn a_pinned_tab_opens_other_folders_in_a_new_tab(cx: &mut TestAppContext) {
         None,
         "and so is its history menu"
     );
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     cx.run_until_parked();
     assert_eq!(tab_count(&ws, cx), 2);
     assert_eq!(
@@ -3361,7 +3361,7 @@ fn a_history_jump_that_fails_leaves_the_timeline_alone(cx: &mut TestAppContext) 
     wait_until(cx, &b, "the error", |e| e.error.is_some());
     assert_eq!(at(&b, cx), Some(p(r"C:\e")));
 
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     wait_until(cx, &b, "back in this tab", loaded(r"C:\d"));
     assert_eq!(active(&ws, cx), 1);
 }
@@ -3399,7 +3399,7 @@ fn history_jumps_and_the_timeline_round_trip_across_tabs(cx: &mut TestAppContext
         (active(&ws, cx), at(&view, cx).expect("a folder"))
     };
     let mut trip = Vec::new();
-    for keys in ["alt-left"; 5].into_iter().chain(["alt-right"; 7]) {
+    for keys in ["alt-backspace"; 5].into_iter().chain(["alt-right"; 7]) {
         cx.simulate_keystrokes(keys);
         cx.run_until_parked();
         trip.push(here(cx));
@@ -3426,7 +3426,7 @@ fn history_jumps_and_the_timeline_round_trip_across_tabs(cx: &mut TestAppContext
 
     // Back over the folders the jump passed: then the first row is what the button does.
     for _ in 0..2 {
-        cx.simulate_keystrokes("alt-left");
+        cx.simulate_keystrokes("alt-backspace");
         cx.run_until_parked();
         here(cx);
     }
@@ -4132,12 +4132,12 @@ fn back_and_forward_tooltips_name_the_destination(cx: &mut TestAppContext) {
             assert_eq!(found.len(), 1, "one button with {key}: {found:?}");
             found[0].clone()
         };
-        (named("(Alt+Left)"), named("(Alt+Right)"))
+        (named("(Alt+Backspace)"), named("(Alt+Right)"))
     };
     assert_eq!(
         tips(cx),
         (
-            "Back (Alt+Left)".to_owned(),
+            "Back (Alt+Backspace)".to_owned(),
             "Forward (Alt+Right)".to_owned()
         ),
         "nothing to go to: the plain tooltips"
@@ -4149,7 +4149,7 @@ fn back_and_forward_tooltips_name_the_destination(cx: &mut TestAppContext) {
     assert_eq!(
         tips(cx),
         (
-            "Back to b (Alt+Left)".to_owned(),
+            "Back to b (Alt+Backspace)".to_owned(),
             "Forward (Alt+Right)".to_owned()
         )
     );
@@ -4160,7 +4160,7 @@ fn back_and_forward_tooltips_name_the_destination(cx: &mut TestAppContext) {
     assert_eq!(
         tips(cx),
         (
-            "Back to a (Alt+Left)".to_owned(),
+            "Back to a (Alt+Backspace)".to_owned(),
             "Forward to c (Alt+Right)".to_owned()
         )
     );

@@ -551,7 +551,7 @@ fn a_page_search_box_follows_the_window_resized_on_the_page(cx: &mut TestAppCont
     cx.simulate_resize(size(px(1800.), px(900.)));
     settle(cx);
     let home = bounds(cx, "page-search");
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     settle(cx);
     let folder = bounds(cx, "filter-box");
     assert!(

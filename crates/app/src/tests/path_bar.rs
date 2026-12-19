@@ -473,7 +473,7 @@ fn home_has_the_path_bar(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("home-path-row").is_none());
 
     // Back: Home again, as from a folder picked on it.
-    cx.simulate_keystrokes("alt-left");
+    cx.simulate_keystrokes("alt-backspace");
     refresh(cx);
     assert_eq!(page(cx), home, "back from the typed folder shows Home");
 }

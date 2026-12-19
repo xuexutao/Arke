@@ -357,8 +357,35 @@ fn the_keyboard_walk_meets_the_favorites_heading_before_its_tiles(cx: &mut TestA
     assert!(walk_down(&ws, cx).contains(&tile), "expanded, it is back");
 }
 
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "Windows drive letters")]
+fn arrows_enter_and_return_then_focus_the_sidebar(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    key(cx, "end");
+    key(cx, "right");
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["a.txt"]);
+    key(cx, "home");
+    key(cx, "shift-down");
+    key(cx, "right");
+    assert_eq!(view.update(cx, |v, _| selected_names(v).len()), 2);
+    key(cx, "home");
+    key(cx, "right");
+    wait_until(cx, &view, "entered reports", loaded(r"C:\work\reports"));
+    key(cx, "left");
+    wait_until(cx, &view, "back at work", loaded(r"C:\work"));
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["reports"]);
+    key(cx, "alt-left");
+    assert_eq!(region(&ws, cx), "sidebar");
+    key(cx, "escape");
+    assert_eq!(region(&ws, cx), "list");
+    key(cx, "ctrl-b");
+    key(cx, "alt-left");
+    assert_eq!(region(&ws, cx), "sidebar");
+}
+
 /// The arrow keys walk the tree: Left goes up to the folder above, collapses it, Down reaches
-/// the next drive, Right expands it and steps in, Enter opens a folder (the keyboard goes to the
+/// the next drive, Ctrl+Right expands it and steps in, Right opens a folder (the keyboard goes to the
 /// list, as after a click).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "Windows drive letters")]
@@ -388,11 +415,11 @@ fn the_arrow_keys_switch_drives(cx: &mut TestAppContext) {
         Some(r"tree-0-D:\"),
         "the next drive"
     );
-    key(cx, "right");
+    key(cx, "ctrl-right");
     settle(cx, "D: lists its folders", |cx| {
         cx.debug_bounds("sidebar games").is_some()
     });
-    key(cx, "right");
+    key(cx, "ctrl-right");
     assert_eq!(
         cursor(&ws, cx).as_deref(),
         Some(r"tree-1-D:\games"),
@@ -400,8 +427,9 @@ fn the_arrow_keys_switch_drives(cx: &mut TestAppContext) {
     );
     key(cx, "up");
     assert_eq!(cursor(&ws, cx).as_deref(), Some(r"tree-0-D:\"));
-    key(cx, "enter");
+    key(cx, "right");
     wait_until(cx, &view, "D: open", loaded(r"D:\"));
+    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["games"]);
     refresh(cx);
     assert_eq!(region(&ws, cx), "list");
     // Back in the sidebar, the cursor is where it was.

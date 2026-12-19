@@ -83,6 +83,7 @@ impl Explorer {
     }
 
     pub(crate) fn select_index(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.press.enter_wait = None;
         // While renaming, arrow keys belong to the input.
         if self.renaming.is_some() {
             return;
@@ -217,8 +218,9 @@ impl Explorer {
     }
 
     pub(super) fn move_left(&mut self, _: &MoveLeft, w: &mut Window, cx: &mut Context<Self>) {
-        // Quick Look seeks a video back and turns a PDF's pages first; otherwise the Details tree
-        // collapses.
+        if self.renaming.is_some() {
+            return;
+        }
         if self.video_seek_by(-preview::SEEK_STEP, cx)
             || self.turn_pdf_page(preview::PageTurn::Prev, cx)
         {
@@ -230,20 +232,13 @@ impl Explorer {
             self.select_index(self.target(Step::Left, w), cx);
             return;
         }
-        if self.tree_left(cx) {
-            return;
-        }
-        if self.side_by_side() {
-            if !self.search_move(Step::Left, w, cx) {
-                self.select_index(self.target(Step::Left, w), cx);
-            }
-        } else if self.columns_active() {
-            // Column view: Left goes up.
-            self.go_up(&GoUp, w, cx);
-        }
+        self.go_up(&GoUp, w, cx);
     }
 
     pub(super) fn move_right(&mut self, _: &MoveRight, w: &mut Window, cx: &mut Context<Self>) {
+        if self.renaming.is_some() {
+            return;
+        }
         if self.video_seek_by(preview::SEEK_STEP, cx)
             || self.turn_pdf_page(preview::PageTurn::Next, cx)
         {
@@ -253,20 +248,40 @@ impl Explorer {
             self.select_index(self.target(Step::Right, w), cx);
             return;
         }
-        if self.tree_right(cx) {
-            return;
-        }
-        if self.side_by_side() {
-            if !self.search_move(Step::Right, w, cx) {
-                self.select_index(self.target(Step::Right, w), cx);
-            }
-        } else if self.columns_active()
-            && let Some(ix) = self.current_cursor()
-            && self.path_at(ix).is_some_and(|(_, is_dir)| is_dir)
+        // Never launch a file or open a whole multi-selection with an arrow key.
+        if let Some(ix) = self.current_cursor()
+            && !self.similar_focused()
+            && self.single_folder_selected(ix)
         {
-            // Column view: Right enters the folder.
             self.open_index(ix, cx);
+            self.select_first_on_arrival();
+        } else if self.side_by_side() && !self.search_move(Step::Right, w, cx) {
+            self.select_index(self.target(Step::Right, w), cx);
         }
+    }
+
+    pub(crate) fn select_first_on_arrival(&mut self) {
+        if let Some(nav) = &self.pending
+            && nav.kind == NavKind::New
+            && nav.select.is_empty()
+        {
+            self.first_on_arrival = Some(nav.generation);
+        }
+    }
+
+    fn single_folder_selected(&self, ix: usize) -> bool {
+        if self.search.mode {
+            return self.search_selected_count() == 1
+                && self
+                    .search_hit(Some(ix))
+                    .is_some_and(|hit| self.hit_selected(ix, &hit) && hit.entry.is_dir_like());
+        }
+        self.selection.len() == 1
+            && self.view().is_some_and(|view| {
+                view.get(ix).is_some_and(|entry| {
+                    entry.is_dir_like() && self.selection.contains(&entry.name)
+                })
+            })
     }
 
     pub(super) fn view_columns(&mut self, _: &ViewColumns, _: &mut Window, cx: &mut Context<Self>) {
@@ -492,6 +507,7 @@ impl Explorer {
 
     /// Puts the cursor on item `ix` without touching the selection.
     pub(super) fn move_cursor_to(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.press.enter_wait = None;
         // While renaming, arrow keys belong to the input.
         if self.renaming.is_some() {
             return;
@@ -526,10 +542,14 @@ impl Explorer {
         self.cursor_step(self.vertical_step(Step::Next), w, cx);
     }
     pub(super) fn cursor_left(&mut self, _: &CursorLeft, w: &mut Window, cx: &mut Context<Self>) {
-        self.cursor_step(Step::Left, w, cx);
+        if !self.tree_left(cx) {
+            self.cursor_step(Step::Left, w, cx);
+        }
     }
     pub(super) fn cursor_right(&mut self, _: &CursorRight, w: &mut Window, cx: &mut Context<Self>) {
-        self.cursor_step(Step::Right, w, cx);
+        if !self.tree_right(cx) {
+            self.cursor_step(Step::Right, w, cx);
+        }
     }
     pub(super) fn cursor_first(&mut self, _: &CursorFirst, w: &mut Window, cx: &mut Context<Self>) {
         self.cursor_step(Step::First, w, cx);
@@ -606,6 +626,7 @@ impl Explorer {
             return;
         }
         // A key between the clicks and the rename: no rename (#89).
+        self.press.enter_wait = None;
         self.press.rename_wait = None;
         // The keyboard repeating a held key is no new press: nothing runs, and nothing else gets
         // the key either (#1801). Wherever the focus is: the window knows what it is dispatching.
@@ -637,6 +658,78 @@ impl Explorer {
             self.selection.clear();
         }
         cx.notify();
+    }
+
+    /// Enter waits for a second press only on a selection that F2 can rename.
+    /// Toolbar Open, Quick Look and search results keep their own actions.
+    pub(super) fn list_enter(
+        &mut self,
+        action: &OpenSelected,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.list_focus.is_focused(window)
+            || self.renaming.is_some()
+            || self.confirm_dialog.is_open()
+        {
+            cx.propagate();
+            return;
+        }
+        if window.key_event_is_held() {
+            return;
+        }
+        self.press.rename_wait = None;
+        let previous = self.press.enter_wait.take();
+        if self.quick_look.open || self.search.mode || self.similar_focused() {
+            self.open_selected(action, window, cx);
+            return;
+        }
+        // A programmatic selection can update the cursor name before the row cache.
+        // Resolve it in the current view without changing the selection or its revision.
+        if !self.selection.is_empty() && self.selection.cursor_name().is_some() {
+            self.resolve_cursor();
+        }
+        let Some((path, revision)) = self.enter_target() else {
+            return;
+        };
+        if let Some((first, first_revision, _)) = previous
+            && first == path
+            && first_revision == revision
+        {
+            self.open_selected(action, window, cx);
+            return;
+        }
+        let expected = path.clone();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(300))
+                .await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.press.enter_wait = None;
+                if this.list_focus.is_focused(window)
+                    && !this.confirm_dialog.is_open()
+                    && !this.quick_look.open
+                    && !this.similar_focused()
+                    && this.enter_target() == Some((expected, revision))
+                {
+                    this.rename_file(&super::RenameFile, window, cx);
+                }
+            });
+        });
+        self.press.enter_wait = Some((path, revision, task));
+    }
+
+    fn enter_target(&self) -> Option<(PathBuf, u64)> {
+        if self.search.mode || self.renaming.is_some() || self.pending.is_some() {
+            return None;
+        }
+        let ix = self.cursor?;
+        let view = self.view()?;
+        let entry = view.get(ix)?;
+        if !self.selection.contains(&entry.name) {
+            return None;
+        }
+        Some((self.path_at(ix)?.0, self.selection.revision()))
     }
 
     pub(super) fn open_selected(
@@ -949,6 +1042,7 @@ impl Explorer {
         // A press decides the selection; a pending point-to-select must not undo it.
         self.press.hover_pick = None;
         let m = event.modifiers;
+        self.press.enter_wait = None;
         self.press.rename_wait = None;
         self.press.rename = None;
         let alt_props_opened = std::mem::take(&mut self.press.alt_props_opened);
@@ -1285,6 +1379,10 @@ impl Explorer {
             return;
         }
         // A key between the clicks and the rename: no rename (#89).
+        if event.keystroke.key != "enter" || event.keystroke.modifiers != gpui::Modifiers::default()
+        {
+            self.press.enter_wait = None;
+        }
         self.press.rename_wait = None;
         // A dialog over the list owns the keyboard (#565).
         if self.confirm_dialog.is_open() {
